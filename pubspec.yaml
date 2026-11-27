@@ -39,6 +39,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   timezone: ^0.11.1
+  web: ^1.1.1
 
 dev_dependencies:
   flutter_test:
@@ -61,6 +62,11 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+  assets:
+    - assets/photos/mohamed-nada-portrait.jpeg
+    - assets/photos/mohamed-nada-gallery.jpeg
+    - assets/stationery/
+    - assets/audio/engagement-theme.mp3
   fonts:
     - family: GreatVibes
       fonts:

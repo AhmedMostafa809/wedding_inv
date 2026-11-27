@@ -1,11 +1,11 @@
 {
-    "name": "Ahmed, Asmaa | دعوة زفاف",
-    "short_name": "Ahmed, Asmaa",
+    "name": "Mohamed & Nada | Engagement",
+    "short_name": "Mohamed & Nada",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FAF7EF",
-    "theme_color": "#FAF7EF",
-    "description": "Ahmed and Asmaa's wedding invitation",
+    "theme_color": "#55171C",
+    "description": "Mohamed Khaled and Nada Ahmed’s engagement invitation",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
