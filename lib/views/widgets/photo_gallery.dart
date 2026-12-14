@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../../theme/invitation_theme.dart';
@@ -70,7 +70,7 @@ class _PhotoGalleryState extends State<PhotoGallery>
   void _updateMotion() {
     final animate = _foreground &&
         _photos.isNotEmpty &&
-        TickerMode.of(context) &&
+        TickerMode.valuesOf(context).enabled &&
         !MediaQuery.disableAnimationsOf(context);
 
     if (animate && !_ticker.isActive) {

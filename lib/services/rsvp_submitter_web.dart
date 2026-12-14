@@ -1,4 +1,4 @@
-import 'dart:html' as html;
+import 'package:web/web.dart' as html;
 
 const _formResponseUrl =
     'https://docs.google.com/forms/d/e/'
@@ -15,19 +15,19 @@ Future<void> submitRsvp({
   final targetName =
       'rsvp_submit_${DateTime.now().microsecondsSinceEpoch}';
 
-  final iframe = html.IFrameElement()
+  final iframe = html.HTMLIFrameElement()
     ..name = targetName
     ..style.display = 'none';
 
-  final form = html.FormElement()
+  final form = html.HTMLFormElement()
     ..method = 'POST'
     ..action = _formResponseUrl
     ..target = targetName
     ..style.display = 'none';
 
   void addField(String entryId, String value) {
-    form.append(
-      html.InputElement()
+    form.appendChild(
+      html.HTMLInputElement()
         ..type = 'hidden'
         ..name = 'entry.$entryId'
         ..value = value,
@@ -52,8 +52,8 @@ Future<void> submitRsvp({
     throw StateError('The browser document is not ready.');
   }
 
-  body.append(iframe);
-  body.append(form);
+  body.appendChild(iframe);
+  body.appendChild(form);
 
   try {
     form.submit();

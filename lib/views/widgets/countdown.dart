@@ -1,13 +1,14 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../controllers/invitation_controller.dart';
 import '../../theme/invitation_theme.dart';
 
 class WeddingCountdown extends StatefulWidget {
-  const WeddingCountdown({super.key, required this.controller});
+  const WeddingCountdown({super.key, required this.controller, this.accent = InvitationTheme.gold});
   final InvitationController controller;
+  final Color accent;
 
   @override
   State<WeddingCountdown> createState() => _WeddingCountdownState();
@@ -21,6 +22,7 @@ class _WeddingCountdownState extends State<WeddingCountdown> {
   void initState() {
     super.initState();
     _remaining = widget.controller.remainingAt(DateTime.now());
+    if (_remaining == Duration.zero) return;
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       final next = widget.controller.remainingAt(DateTime.now());
       if (mounted) setState(() => _remaining = next);
@@ -37,10 +39,10 @@ class _WeddingCountdownState extends State<WeddingCountdown> {
   @override
   Widget build(BuildContext context) {
     if (_remaining == Duration.zero) {
-      return const Text(
-        'Our forever begins today',
+      return Text(
+        'Our forever has begun',
         textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 26, color: InvitationTheme.gold),
+        style: TextStyle(fontSize: 26, color: widget.accent),
       );
     }
     final values = [
@@ -93,10 +95,10 @@ class _WeddingCountdownState extends State<WeddingCountdown> {
                           child: Text(
                             values[i].$1.toString().padLeft(2, '0'),
                             key: ValueKey(values[i].$1),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: 'CormorantGaramond',
                               fontSize: 34,
-                              color: InvitationTheme.gold,
+                              color: widget.accent,
                               height: 1.3,
                             ),
                           ),
@@ -107,7 +109,7 @@ class _WeddingCountdownState extends State<WeddingCountdown> {
                         values[i].$2,
                         style: const TextStyle(
                           fontFamily: 'Montserrat',
-                          fontSize: 8,
+                          fontSize: 10,
                           letterSpacing: 1.2,
                         ),
                       ),

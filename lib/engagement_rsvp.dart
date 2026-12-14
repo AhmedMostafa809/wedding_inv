@@ -1,20 +1,23 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import 'data/fezoo.dart';
+import 'theme/fezoo_style.dart';
 
 import 'engagement_post_native.dart'
     if (dart.library.js_interop) 'engagement_post_web.dart';
 
 typedef EngagementResponse = ({String name, bool attending});
 
-Uri engagementFormUri(EngagementResponse response) {
-  const template = String.fromEnvironment(
-    'ENGAGEMENT_RSVP_TEMPLATE',
-    defaultValue: 'https://docs.google.com/forms/d/e/1FAIpQLSd21-HRh9Xr_3Tj6zpxdzi7z0AknXq2NNZLaAid7H1IJBEZ8g/viewform?usp=pp_url&entry.27766311=GUEST_NAME&entry.2049699402=Yes',
-  );
+Uri engagementFormUri(EngagementResponse response, {String template = Wedding.form}) {
   final uri = Uri.parse(template);
+  final fields = uri.queryParameters.entries.where((e) => e.key.startsWith('entry.'));
   if (uri.scheme != 'https' ||
       uri.host != 'docs.google.com' ||
-      !uri.path.startsWith('/forms/')) {
-    throw FormatException('Invalid engagement RSVP form URL');
+      !RegExp(r'^/forms/d/e/[\w-]+/viewform$').hasMatch(uri.path) ||
+      !fields.any((e) => e.value == 'GUEST_NAME') ||
+      !fields.any((e) => e.value == 'Yes')) {
+    throw const FormatException('Invalid wedding RSVP form URL');
   }
   return uri.replace(
     queryParameters: uri.queryParameters.map(
@@ -30,7 +33,20 @@ Uri engagementFormUri(EngagementResponse response) {
   );
 }
 
-Future<void> sendEngagementResponse(EngagementResponse response) {
+Uri shareReply(EngagementResponse response) {
+  final answer = response.attending ? 'I will attend' : 'I cannot attend';
+  return Uri.https('wa.me', '/', {
+    'text': '${Wedding.names} — ${Wedding.controller.dateLabel}\n${response.name}: $answer.',
+  });
+}
+
+Future<void> sendEngagementResponse(EngagementResponse response) async {
+  if (Wedding.form.isEmpty) {
+    if (!await launchUrl(shareReply(response), webOnlyWindowName: '_blank')) {
+      throw StateError('Could not open WhatsApp');
+    }
+    return;
+  }
   final form = engagementFormUri(response);
   final fields = Map.of(form.queryParameters)
     ..removeWhere((key, _) => !key.startsWith('entry.'));
@@ -41,7 +57,8 @@ Future<void> sendEngagementResponse(EngagementResponse response) {
     ],
     query: '',
   );
-  return postAttendance(endpoint, Uri(queryParameters: fields).query);
+  await postAttendance(endpoint, Uri(queryParameters: fields).query)
+      .timeout(const Duration(seconds: 15));
 }
 
 class EngagementRsvpDialog extends StatefulWidget {
@@ -59,9 +76,9 @@ class EngagementRsvpDialog extends StatefulWidget {
 }
 
 class _EngagementRsvpDialogState extends State<EngagementRsvpDialog> {
-  static const _ink = Color(0xff192338);
-  static const _muted = Color(0xff536078);
-  static const _accent = Color(0xff651d32);
+  static const _ink = Stationery.ink;
+  static const _muted = Color(0xff705a49);
+  static const _accent = Color(0xff803927);
   late final _name = TextEditingController(text: widget.response?.name);
   late bool? _attending = widget.response?.attending;
 
@@ -81,11 +98,12 @@ class _EngagementRsvpDialogState extends State<EngagementRsvpDialog> {
       await widget.send(response);
       if (mounted) Navigator.pop(context, response);
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _sending = false;
           _error = 'Could not send your RSVP. Check your connection and tap your answer to retry.';
         });
+      }
     }
   }
 
@@ -98,7 +116,7 @@ class _EngagementRsvpDialogState extends State<EngagementRsvpDialog> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xfffff9f0),
       insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
       constraints: const BoxConstraints(maxWidth: 448),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
@@ -130,7 +148,8 @@ class _EngagementRsvpDialogState extends State<EngagementRsvpDialog> {
               const Text(
                 'Confirm your attendance',
                 style: TextStyle(
-                  fontSize: 21,
+                  fontFamily: 'CormorantGaramond',
+                  fontSize: 26,
                   fontWeight: FontWeight.w700,
                   height: 1.25,
                 ),
@@ -154,6 +173,7 @@ class _EngagementRsvpDialogState extends State<EngagementRsvpDialog> {
                 maxLength: 80,
                 onChanged: (_) => setState(() {}),
                 style: const TextStyle(
+                  fontFamilyFallback: ['Amiri'],
                   fontFamily: 'Montserrat',
                   color: _ink,
                   fontSize: 14,
@@ -189,7 +209,9 @@ class _EngagementRsvpDialogState extends State<EngagementRsvpDialog> {
                 const LinearProgressIndicator()
               else
                 Text(
-                  _error ?? 'Tap your answer to send your RSVP.',
+                  _error ?? (Wedding.form.isEmpty
+                      ? 'Choose your answer, then select the couple in WhatsApp and tap Send.'
+                      : 'Tap your answer to send your RSVP.'),
                   textAlign: TextAlign.center,
                 ),
             ],

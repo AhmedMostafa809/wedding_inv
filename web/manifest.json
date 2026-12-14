@@ -1,12 +1,11 @@
 {
-    "name": "Mohamed & Nada | Engagement",
-    "short_name": "Mohamed & Nada",
+    "name": "Mohammed & Hagar | Wedding",
+    "short_name": "Mohammed & Hagar",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#FAF7EF",
-    "theme_color": "#55171C",
-    "description": "Mohamed Khaled and Nada Ahmed’s engagement invitation",
-    "orientation": "portrait-primary",
+    "background_color": "#3C2922",
+    "theme_color": "#3C2922",
+    "description": "Mohammed and Hagar’s wedding invitation",
     "prefer_related_applications": false,
     "icons": [
         {

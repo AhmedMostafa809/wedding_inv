@@ -1,0 +1,36 @@
+import 'package:timezone/timezone.dart' as tz;
+
+import '../controllers/invitation_controller.dart';
+import '../models/invitation.dart';
+import 'event_timezone.dart';
+
+abstract final class Wedding {
+  static const groom = 'Mohammed';
+  static const bride = 'Hagar';
+  static const names = '$groom & $bride';
+  static const hall = 'قاعة لونا';
+  static const address = 'صلاح سالم';
+  static const time = String.fromEnvironment('FEZOO_TIME'); // Cairo HH:mm
+  static const form = String.fromEnvironment('FEZOO_RSVP_TEMPLATE');
+
+  static tz.TZDateTime date(String clock) {
+    final value = clock.isEmpty ? '00:00' : clock;
+    if (!RegExp(r'^([01]\d|2[0-3]):[0-5]\d$').hasMatch(value)) {
+      throw const FormatException('Use HH:mm for FEZOO_TIME');
+    }
+    final parts = value.split(':').map(int.parse).toList();
+    return tz.TZDateTime(cairoTimeZone, 2027, 1, 7, parts.first, parts.last);
+  }
+
+  static final controller = InvitationController(
+    invitation: Invitation(
+      groom: groom,
+      bride: bride,
+      message: 'We would love to look up on our wedding day and see you there. '
+          'Please join us as we celebrate the start of our life together.',
+      eventDate: date(time),
+      venueName: 'دار الأسلحة والذخيرة',
+      mapUrl: Uri.parse('https://maps.app.goo.gl/E7dJ73EmrHyb54Wq6?g_st=awb'),
+    ),
+  );
+}

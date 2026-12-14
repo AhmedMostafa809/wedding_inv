@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../controllers/invitation_controller.dart';
@@ -395,35 +395,34 @@ class _RsvpSheetState extends State<_RsvpSheet> {
           ),
         ),
         const SizedBox(height: 6),
-        RadioListTile<bool>(
-          contentPadding: EdgeInsets.zero,
-          value: true,
+        RadioGroup<bool>(
           groupValue: _attending,
-          onChanged: _submitting
-              ? null
-              : (value) {
-                  setState(() {
-                    _attending = value;
-                    _errorMessage = null;
-                  });
-                },
-          title: const Text('Yes'),
-        ),
-        RadioListTile<bool>(
-          contentPadding: EdgeInsets.zero,
-          value: false,
-          groupValue: _attending,
-          onChanged: _submitting
-              ? null
-              : (value) {
-                  setState(() {
-                    _attending = value;
-                    _totalAttendees = null;
-                    _attendeeNamesController.clear();
-                    _errorMessage = null;
-                  });
-                },
-          title: const Text('No (Not an option)'),
+          onChanged: (value) {
+            setState(() {
+              _attending = value;
+              if (value == false) {
+                _totalAttendees = null;
+                _attendeeNamesController.clear();
+              }
+              _errorMessage = null;
+            });
+          },
+          child: Column(
+            children: [
+              RadioListTile<bool>(
+                contentPadding: EdgeInsets.zero,
+                value: true,
+                enabled: !_submitting,
+                title: const Text('Yes'),
+              ),
+              RadioListTile<bool>(
+                contentPadding: EdgeInsets.zero,
+                value: false,
+                enabled: !_submitting,
+                title: const Text('No (Not an option)'),
+              ),
+            ],
+          ),
         ),
         if (_errorMessage != null)
           Align(
@@ -436,7 +435,7 @@ class _RsvpSheetState extends State<_RsvpSheet> {
         if (_attending == true) ...[
           const SizedBox(height: 16),
           DropdownButtonFormField<int>(
-            value: _totalAttendees,
+            initialValue: _totalAttendees,
             decoration: const InputDecoration(
               labelText:
                   'Total number attending/'

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Checks visibility after layout, including after the cover transition.
 class ScrollReveal extends StatefulWidget {

@@ -1,47 +1,35 @@
 <!DOCTYPE html>
 <html lang="en" dir="ltr">
 <head>
-  <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
-  -->
   <base href="$FLUTTER_BASE_HREF">
-
   <meta charset="UTF-8">
-  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="Celebrate Mohamed Khaled and Nada Ahmed’s engagement on December 25, 2026.">
-  <meta name="theme-color" content="#55171C">
-
-  <!-- iOS meta tags & icons -->
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="Mohamed &amp; Nada">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mohammed &amp; Hagar | Wedding Invitation</title>
+  <meta name="description" content="Join Mohammed and Hagar on Thursday, 7 January 2027 at قاعة لونا, صلاح سالم, Cairo.">
+  <meta name="theme-color" content="#3c2922">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Mohammed &amp; Hagar | Wedding Invitation">
+  <meta property="og:description" content="Thursday, 7 January 2027 · قاعة لونا · صلاح سالم">
+  <meta property="og:image" content="/wedding.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Mohammed and Hagar’s wedding invitation, 7 January 2027">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="apple-mobile-web-app-title" content="Mohammed &amp; Hagar">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
-
-  <!-- Favicon -->
-  <link rel="icon" type="image/png" href="favicon.png"/>
-
-  <title>Mohamed &amp; Nada | Engagement</title>
+  <link rel="icon" type="image/png" href="favicon.png">
   <link rel="manifest" href="manifest.json">
+  <link rel="preload" href="cover.webp" as="image" crossorigin>
+  <style>
+    body { margin: 0; background: #3c2922; color: #fff2df; }
+    #loading { display: grid; place-items: center; height: 100vh; font: italic 2rem Georgia, serif; }
+  </style>
 </head>
 <body>
-  <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
-
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
-  -->
+  <div id="loading">Mohammed &amp; Hagar</div>
+  <script>
+    window.addEventListener('flutter-first-frame', () => document.getElementById('loading')?.remove(), {once: true});
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
