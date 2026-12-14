@@ -1,75 +1,60 @@
+import 'dart:convert';
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import 'data/fezoo.dart';
-import 'theme/fezoo_style.dart';
-
 import 'engagement_post_native.dart'
     if (dart.library.js_interop) 'engagement_post_web.dart';
+import 'theme/fezoo_style.dart';
 
 typedef EngagementResponse = ({String name, bool attending});
 
-Uri engagementFormUri(EngagementResponse response, {String template = Wedding.form}) {
-  final uri = Uri.parse(template);
-  final fields = uri.queryParameters.entries.where((e) => e.key.startsWith('entry.'));
-  if (uri.scheme != 'https' ||
-      uri.host != 'docs.google.com' ||
-      !RegExp(r'^/forms/d/e/[\w-]+/viewform$').hasMatch(uri.path) ||
-      !fields.any((e) => e.value == 'GUEST_NAME') ||
-      !fields.any((e) => e.value == 'Yes')) {
-    throw const FormatException('Invalid wedding RSVP form URL');
-  }
-  return uri.replace(
-    queryParameters: uri.queryParameters.map(
-      (key, value) => MapEntry(
-        key,
-        value == 'GUEST_NAME'
-            ? response.name
-            : key.startsWith('entry.') && value == 'Yes'
-            ? (response.attending ? 'Yes' : 'No')
-            : value,
-      ),
-    ),
-  );
+// One receipt per invitation session, including retries and changed answers.
+final _receipt = _newReceipt();
+
+String _newReceipt() {
+  final random = Random.secure();
+  return List.generate(
+    16,
+    (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+  ).join();
 }
 
-Uri shareReply(EngagementResponse response) {
-  final answer = response.attending ? 'I will attend' : 'I cannot attend';
-  return Uri.https('wa.me', '/', {
-    'text': '${Wedding.names} — ${Wedding.controller.dateLabel}\n${response.name}: $answer.',
-  });
-}
-
-Future<void> sendEngagementResponse(EngagementResponse response) async {
-  if (Wedding.form.isEmpty) {
-    if (!await launchUrl(shareReply(response), webOnlyWindowName: '_blank')) {
-      throw StateError('Could not open WhatsApp');
-    }
-    return;
+Future<void> sendEngagementResponse(
+  EngagementResponse response, {
+  String url = Wedding.rsvpUrl,
+  Future<String> Function(Uri, String) post = postAttendance,
+}) async {
+  final endpoint = Uri.parse(url);
+  if (endpoint.scheme != 'https' ||
+      endpoint.host != 'script.google.com' ||
+      !RegExp(r'^/macros/s/[\w-]+/exec$').hasMatch(endpoint.path)) {
+    throw const FormatException('Missing wedding RSVP web app');
   }
-  final form = engagementFormUri(response);
-  final fields = Map.of(form.queryParameters)
-    ..removeWhere((key, _) => !key.startsWith('entry.'));
-  final endpoint = form.replace(
-    pathSegments: [
-      ...form.pathSegments.take(form.pathSegments.length - 1),
-      'formResponse',
-    ],
-    query: '',
-  );
-  await postAttendance(endpoint, Uri(queryParameters: fields).query)
-      .timeout(const Duration(seconds: 15));
+  final body = Uri(queryParameters: {
+    'name': response.name.trim(),
+    'answer': response.attending ? 'Yes' : 'No',
+    'receipt': _receipt,
+  }).query;
+  final result = await post(endpoint, body).timeout(const Duration(seconds: 25));
+  final confirmation = jsonDecode(result);
+  if (confirmation is! Map ||
+      confirmation['saved'] != true ||
+      confirmation['receipt'] != _receipt) {
+    throw StateError('Missing RSVP confirmation');
+  }
 }
 
 class EngagementRsvpDialog extends StatefulWidget {
   const EngagementRsvpDialog({
     super.key,
     this.response,
-    this.send = sendEngagementResponse,
+    this.send,
   });
 
   final EngagementResponse? response;
-  final Future<void> Function(EngagementResponse) send;
+  final Future<void> Function(EngagementResponse)? send;
 
   @override
   State<EngagementRsvpDialog> createState() => _EngagementRsvpDialogState();
@@ -82,6 +67,7 @@ class _EngagementRsvpDialogState extends State<EngagementRsvpDialog> {
   late final _name = TextEditingController(text: widget.response?.name);
   late bool? _attending = widget.response?.attending;
 
+  bool get _configured => widget.send != null || Wedding.rsvpUrl.isNotEmpty;
   bool _sending = false;
   String? _error;
 
@@ -95,13 +81,13 @@ class _EngagementRsvpDialogState extends State<EngagementRsvpDialog> {
     });
     final response = (name: name, attending: value);
     try {
-      await widget.send(response);
+      await (widget.send ?? sendEngagementResponse)(response);
       if (mounted) Navigator.pop(context, response);
     } catch (_) {
       if (mounted) {
         setState(() {
           _sending = false;
-          _error = 'Could not send your RSVP. Check your connection and tap your answer to retry.';
+          _error = 'We couldn’t confirm your RSVP. Tap your answer to retry.';
         });
       }
     }
@@ -155,65 +141,70 @@ class _EngagementRsvpDialogState extends State<EngagementRsvpDialog> {
                 ),
               ),
               const SizedBox(height: 6),
-              const Text(
-                'Your presence would be an honor. Please RSVP so we can prepare the warmest welcome for you.',
-                style: TextStyle(color: _muted),
-              ),
-              const SizedBox(height: 20),
-              const Text(
-                'Your name',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 6),
-              TextField(
-                controller: _name,
-                enabled: !_sending,
-                textCapitalization: TextCapitalization.words,
-                textInputAction: TextInputAction.done,
-                maxLength: 80,
-                onChanged: (_) => setState(() {}),
-                style: const TextStyle(
-                  fontFamilyFallback: ['Amiri'],
-                  fontFamily: 'Montserrat',
-                  color: _ink,
-                  fontSize: 14,
+              if (!_configured)
+                const Text(
+                  'Online reservations are not open yet. Please check back soon.',
+                  style: TextStyle(color: _muted),
+                )
+              else ...[
+                const Text(
+                  'Your presence would be an honor. Please RSVP so we can prepare the warmest welcome for you.',
+                  style: TextStyle(color: _muted),
                 ),
-                decoration: InputDecoration(
-                  hintText: 'Enter your name',
-                  hintStyle: const TextStyle(color: _muted, fontSize: 13),
-                  counterText: '',
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 13,
+                const SizedBox(height: 20),
+                const Text(
+                  'Your name',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: _name,
+                  enabled: !_sending,
+                  textCapitalization: TextCapitalization.words,
+                  textInputAction: TextInputAction.done,
+                  maxLength: 80,
+                  onChanged: (_) => setState(() {}),
+                  style: const TextStyle(
+                    fontFamilyFallback: ['Amiri'],
+                    fontFamily: 'Montserrat',
+                    color: _ink,
+                    fontSize: 14,
                   ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Color(0xffdce0e7)),
+                  decoration: InputDecoration(
+                    hintText: 'Enter your name',
+                    hintStyle: const TextStyle(color: _muted, fontSize: 13),
+                    counterText: '',
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 13,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Color(0xffdce0e7)),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'Will you attend?',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 8),
-              _option(true, 'I will attend', Icons.check),
-              const SizedBox(height: 8),
-              _option(false, "Sorry, I can't make it", Icons.close),
-              const SizedBox(height: 16),
-              if (_sending)
-                const LinearProgressIndicator()
-              else
-                Text(
-                  _error ?? (Wedding.form.isEmpty
-                      ? 'Choose your answer, then select the couple in WhatsApp and tap Send.'
-                      : 'Tap your answer to send your RSVP.'),
-                  textAlign: TextAlign.center,
+                const SizedBox(height: 16),
+                const Text(
+                  'Will you attend?',
+                  style: TextStyle(fontWeight: FontWeight.w600),
                 ),
+                const SizedBox(height: 8),
+                _option(true, 'I will attend', Icons.check),
+                const SizedBox(height: 8),
+                _option(false, "Sorry, I can't make it", Icons.close),
+                const SizedBox(height: 16),
+                if (_sending)
+                  const LinearProgressIndicator()
+                else
+                  Text(
+                    _error ?? 'Tap your answer to save your RSVP.',
+                    textAlign: TextAlign.center,
+                  ),
+              ],
             ],
           ),
         ),

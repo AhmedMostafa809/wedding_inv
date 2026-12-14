@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -42,35 +44,59 @@ void main() {
     });
   }
   test('Cairo midnight, configurable time and expired countdown', () {
-    expect(Wedding.date('').toUtc(), DateTime.utc(2027, 1, 6, 22));
-    expect(Wedding.date('18:45').toUtc(), DateTime.utc(2027, 1, 7, 16, 45));
+    expect(Wedding.date('').toUtc(), DateTime.utc(2027, 1, 7, 22));
+    expect(Wedding.date('18:45').toUtc(), DateTime.utc(2027, 1, 8, 16, 45));
     expect(() => Wedding.date('25:00'), throwsFormatException);
     final wedding = Wedding.controller;
-    expect(wedding.dateLabel, 'Thursday, 7 January 2027');
+    expect(wedding.dateLabel, 'Friday, 8 January 2027');
     expect(wedding.remainingAt(wedding.venueDate.subtract(const Duration(seconds: 2))),
         const Duration(seconds: 2));
     expect(wedding.remainingAt(wedding.venueDate.add(const Duration(days: 1))),
         Duration.zero);
   });
 
-  test('Wedding replies use only the configured destination', () {
+  test('Only a matching sheet receipt confirms an RSVP', () async {
+    const url = 'https://script.google.com/macros/s/test/exec';
     const guest = (name: 'أحمد & Co', attending: false);
-    expect(() => engagementFormUri(guest, template: ''), throwsFormatException);
-    final uri = engagementFormUri(guest, template:
-        'https://docs.google.com/forms/d/e/test/viewform?entry.1=GUEST_NAME&entry.2=Yes');
-    expect(uri.queryParameters, {'entry.1': guest.name, 'entry.2': 'No'});
-    expect(shareReply(guest).queryParameters['text'], contains(Wedding.names));
+    await expectLater(
+      sendEngagementResponse(guest, url: ''),
+      throwsFormatException,
+    );
+    String? receipt;
+    for (final answer in [false, true]) {
+      await sendEngagementResponse(
+        (name: guest.name, attending: answer),
+        url: url,
+        post: (endpoint, body) async {
+          expect(endpoint.toString(), url);
+          final fields = Uri.splitQueryString(body);
+          expect(fields['name'], guest.name);
+          expect(fields['answer'], answer ? 'Yes' : 'No');
+          receipt ??= fields['receipt'];
+          expect(fields['receipt'], receipt);
+          return jsonEncode({'saved': true, 'receipt': receipt});
+        },
+      );
+    }
+    await expectLater(
+      sendEngagementResponse(
+        guest,
+        url: url,
+        post: (_, _) async => '{"saved":true,"receipt":"wrong"}',
+      ),
+      throwsStateError,
+    );
   });
 
   for (final size in [const Size(320, 568), const Size(768, 1024), const Size(1440, 900)]) {
-    testWidgets('Wedding invitation opens and accepts guest names at $size', (tester) async {
+    testWidgets('Wedding invitation opens the RSVP dialog at $size', (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = size;
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.view.resetPhysicalSize);
       await tester.pumpWidget(const FezooApp());
       await tester.pumpAndSettle();
-      final open = find.widgetWithText(TextButton, 'OPEN INVITATION');
+      final open = find.widgetWithText(TextButton, 'WEDDING DETAILS');
       await Scrollable.ensureVisible(tester.element(open), alignment: .5);
       await tester.pumpAndSettle();
       final offset = Scrollable.of(tester.element(open)).position;
@@ -81,15 +107,26 @@ void main() {
       expect(find.bySemanticsLabel(Wedding.controller.dateLabel), findsOneWidget);
       expect(find.textContaining(Wedding.hall), findsOneWidget);
       final rsvp = find.text('RSVP');
+      expect(find.text('2:00 PM · Cairo'), findsOneWidget);
+      expect(find.byKey(const Key('infinity-memories')), findsOneWidget);
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await tester.pump();
       await tester.ensureVisible(rsvp);
       await tester.pumpAndSettle();
       await tester.tap(rsvp);
       await tester.pumpAndSettle();
-      final attend = find.widgetWithText(OutlinedButton, 'I will attend');
-      expect(tester.widget<OutlinedButton>(attend).onPressed, isNull);
-      await tester.enterText(find.byType(TextField), 'Guest');
-      await tester.pumpAndSettle();
-      expect(tester.widget<OutlinedButton>(attend).onPressed, isNotNull);
+      if (Wedding.rsvpUrl.isEmpty) {
+        expect(find.textContaining('not open yet'), findsOneWidget);
+        expect(find.byType(TextField), findsNothing);
+      } else {
+        final attend = find.widgetWithText(OutlinedButton, 'I will attend');
+        expect(tester.widget<OutlinedButton>(attend).onPressed, isNull);
+        await tester.enterText(find.byType(TextField), 'Guest');
+        await tester.pumpAndSettle();
+        expect(tester.widget<OutlinedButton>(attend).onPressed, isNotNull);
+      }
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     });

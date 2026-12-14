@@ -10,8 +10,12 @@ abstract final class Wedding {
   static const names = '$groom & $bride';
   static const hall = 'قاعة لونا';
   static const address = 'صلاح سالم';
-  static const time = String.fromEnvironment('FEZOO_TIME'); // Cairo HH:mm
-  static const form = String.fromEnvironment('FEZOO_RSVP_TEMPLATE');
+  static const time = String.fromEnvironment('FEZOO_TIME', defaultValue: '14:00'); // Cairo HH:mm
+  static const rsvpUrl = String.fromEnvironment(
+    'FEZOO_RSVP_URL',
+    defaultValue: 'https://script.google.com/macros/s/'
+        'AKfycbzAD4cC4HWQ7xnvVGJ9xEHuPReO-mnXuFXpHEkZ5Z16F2EY4fDS-16lKYKFjaDkZjPfwg/exec',
+  );
 
   static tz.TZDateTime date(String clock) {
     final value = clock.isEmpty ? '00:00' : clock;
@@ -19,7 +23,7 @@ abstract final class Wedding {
       throw const FormatException('Use HH:mm for FEZOO_TIME');
     }
     final parts = value.split(':').map(int.parse).toList();
-    return tz.TZDateTime(cairoTimeZone, 2027, 1, 7, parts.first, parts.last);
+    return tz.TZDateTime(cairoTimeZone, 2027, 1, 8, parts.first, parts.last);
   }
 
   static final controller = InvitationController(

@@ -5,30 +5,120 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mohammed &amp; Hagar | Wedding Invitation</title>
-  <meta name="description" content="Join Mohammed and Hagar on Thursday, 7 January 2027 at قاعة لونا, صلاح سالم, Cairo.">
+  <meta name="description" content="Join Mohammed and Hagar on Friday, 8 January 2027 at 2:00 PM · قاعة لونا, صلاح سالم, Cairo.">
   <meta name="theme-color" content="#3c2922">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Mohammed &amp; Hagar | Wedding Invitation">
-  <meta property="og:description" content="Thursday, 7 January 2027 · قاعة لونا · صلاح سالم">
-  <meta property="og:image" content="/wedding.jpg">
+  <meta property="og:description" content="Friday, 8 January 2027 at 2:00 PM · قاعة لونا · صلاح سالم">
+  <meta property="og:url" content="https://mohammed-hagar-wedding.vercel.app/">
+  <meta property="og:image" content="https://mohammed-hagar-wedding.vercel.app/wedding.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Mohammed and Hagar’s wedding invitation, 7 January 2027">
+  <meta property="og:image:alt" content="Mohammed and Hagar’s wedding invitation, 8 January 2027 at 2:00 PM">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="apple-mobile-web-app-title" content="Mohammed &amp; Hagar">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="manifest" href="manifest.json">
   <link rel="preload" href="cover.webp" as="image" crossorigin>
+  <link rel="preload" href="envelope.webp" as="image">
   <style>
+    @font-face {
+      font-family: GreatVibes;
+      src: url("assets/assets/fonts/GreatVibes-Regular.ttf") format("truetype");
+      font-display: swap;
+    }
     body { margin: 0; background: #3c2922; color: #fff2df; }
-    #loading { display: grid; place-items: center; height: 100vh; font: italic 2rem Georgia, serif; }
+    #seal {
+      width: min(90vw, 84vh, 540px);
+      width: min(90vw, 84svh, 540px);
+      border: 0;
+      padding: 0;
+      background: transparent;
+      overflow: visible;
+    }
+    #seal::backdrop {
+      background: linear-gradient(#21110880, #1c0e09bf), url('palace.webp') center / cover;
+    }
+    #seal button {
+      display: block;
+      padding: 0;
+      width: 100%;
+      border: 0;
+      outline: none;
+      background: transparent;
+      color: #fff2df;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      text-shadow: 0 2px 12px #170a06;
+    }
+    #seal img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 3 / 2;
+      filter: drop-shadow(0 16px 21px #160903a6);
+    }
+    #seal em {
+      display: block;
+      margin-bottom: clamp(14px, 4vh, 36px);
+      font: clamp(38px, 11vw, 68px)/1.2 GreatVibes, Georgia, serif;
+    }
+    #seal span {
+      display: inline-block;
+      margin-top: clamp(20px, 5vh, 44px);
+      font: 13px/1.6 Georgia, serif;
+      letter-spacing: .21em;
+    }
+    #seal button:focus-visible span {
+      text-decoration: underline;
+      text-underline-offset: 8px;
+      text-decoration-color: #e8c697;
+    }
+    @media (max-height: 480px) {
+      #seal { width: min(82vw, 72vh); }
+      #seal em { font-size: 30px; margin-bottom: 6px; }
+      #seal span { margin-top: 10px; }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      #seal img { transition: transform .45s ease; }
+      #seal button:hover img { transform: translateY(-5px) rotate(-1deg); }
+      #seal button:active img { transform: scale(.97); }
+      #seal.opening { animation: reveal .68s ease-in forwards; }
+      #seal.opening::backdrop { animation: fade .68s ease-in forwards; }
+      @keyframes reveal { to { transform: translateY(-7%) scale(1.08); opacity: 0; } }
+      @keyframes fade { to { opacity: 0; } }
+    }
   </style>
 </head>
 <body>
-  <div id="loading">Mohammed &amp; Hagar</div>
+  <dialog id="seal" aria-label="Wedding invitation">
+    <button type="button">
+      <em aria-hidden="true">You’re invited</em>
+      <img src="envelope.webp" alt="" fetchpriority="high">
+      <span>OPEN INVITATION</span>
+    </button>
+  </dialog>
   <script>
-    window.addEventListener('flutter-first-frame', () => document.getElementById('loading')?.remove(), {once: true});
+    const seal = document.getElementById('seal');
+    const ready = new Promise(resolve =>
+      window.addEventListener('flutter-first-frame', resolve, {once: true}));
+    seal.showModal();
+    async function reveal() {
+      if (seal.hasAttribute('aria-busy')) return;
+      seal.setAttribute('aria-busy', 'true');
+      seal.querySelector('span').textContent = 'OPENING…';
+      await ready;
+      seal.classList.add('opening');
+      await Promise.allSettled(seal.getAnimations().map(animation => animation.finished));
+      seal.close();
+      seal.remove();
+    }
+    seal.querySelector('button').addEventListener('click', reveal);
+    seal.addEventListener('cancel', event => {
+      event.preventDefault();
+      reveal();
+    });
   </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>

@@ -7,6 +7,7 @@ import '../data/fezoo.dart';
 import '../engagement_rsvp.dart';
 import '../theme/fezoo_style.dart';
 import 'widgets/countdown.dart';
+import 'widgets/infinity_memories.dart';
 import 'widgets/scroll_reveal.dart';
 
 class FezooInvitation extends StatefulWidget {
@@ -118,18 +119,29 @@ class _FezooInvitationState extends State<FezooInvitation> {
                                     Text(
                                       _response == null
                                           ? 'Please let us know if you can be there.'
-                                          : Wedding.form.isEmpty
-                                              ? 'Finish sending your reply in WhatsApp.'
-                                              : 'Thank you for your reply.',
+                                          : 'Your RSVP has been saved. Thank you!',
                                     ),
                                     const SizedBox(height: 24),
                                     OutlinedButton(
                                       onPressed: _reply,
-                                      child: Text(_response == null ? 'RSVP' : 'REPLY AGAIN'),
+                                      child: Text(_response == null ? 'RSVP' : 'UPDATE RSVP'),
                                     ),
-                                    const SizedBox(height: 54),
+                                    const SizedBox(height: 32),
                                     Text(Wedding.names, style: Stationery.script.copyWith(fontSize: 34)),
                                   ],
+                                ),
+                              ),
+                            ),
+                            ColoredBox(
+                              color: Stationery.ivory,
+                              child: ListenableBuilder(
+                                listenable: _scroll,
+                                child: const InfinityMemories(),
+                                builder: (context, child) => TickerMode(
+                                  enabled: _scroll.hasClients &&
+                                      _scroll.position.hasContentDimensions &&
+                                      _scroll.position.extentAfter < 220,
+                                  child: child!,
                                 ),
                               ),
                             ),
@@ -221,7 +233,7 @@ class _Cover extends StatelessWidget {
           ),
           child: const Column(
             children: [
-              Text('OPEN INVITATION'),
+              Text('WEDDING DETAILS'),
               SizedBox(height: 6),
               Icon(Icons.keyboard_arrow_down, color: Stationery.gold),
             ],
@@ -290,37 +302,56 @@ class _Venue extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _Paper(
-      image: Stationery.tray,
-      width: width,
-      padding: EdgeInsets.fromLTRB(width * .25, width * .17, width * .27, width * .23),
-      children: [
-        Text('The venue', style: Stationery.script.copyWith(fontSize: width * .092)),
-        const SizedBox(height: 10),
-        Text(
-          '${Wedding.controller.invitation.venueName}\n${Wedding.hall}\n${Wedding.address}',
-          textDirection: TextDirection.rtl,
-          locale: const Locale('ar'),
-          style: Stationery.arabic.copyWith(fontSize: math.max(19, width * .054)),
-        ),
-        const SizedBox(height: 10),
-        TextButton(
-          onPressed: () => _directions(context),
-          style: TextButton.styleFrom(
-            foregroundColor: Stationery.ink,
-            minimumSize: const Size(0, 48),
-            textStyle: Stationery.caption.copyWith(letterSpacing: 1, fontWeight: FontWeight.w600),
-          ),
-          child: const Text(
-            'DIRECTIONS ↗',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              decoration: TextDecoration.underline,
-              decorationColor: Stationery.ink,
+    return ColoredBox(
+      color: const Color(0xffffeed9),
+      child: DefaultTextStyle(
+        textAlign: TextAlign.center,
+        style: Stationery.body.copyWith(color: Stationery.ink),
+        child: Column(
+          children: [
+            const SizedBox(height: 32),
+            Text('The venue', style: Stationery.script.copyWith(fontSize: width * .115)),
+            const SizedBox(height: 14),
+            const AspectRatio(
+              aspectRatio: 2.5,
+              child: _Artwork(Stationery.garden),
             ),
-          ),
+            const SizedBox(height: 16),
+            Directionality(
+              textDirection: TextDirection.rtl,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
+                  children: [
+                    Text(
+                      Wedding.hall,
+                      style: Stationery.arabic.copyWith(fontSize: 36),
+                    ),
+                    Text(
+                      '${Wedding.controller.invitation.venueName} · ${Wedding.address}',
+                      style: Stationery.arabic.copyWith(fontSize: 22),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 22),
+            FilledButton.icon(
+              onPressed: () => _directions(context),
+              icon: const Icon(Icons.directions_outlined, size: 22),
+              label: const Text('GET DIRECTIONS'),
+              style: FilledButton.styleFrom(
+                backgroundColor: Stationery.cocoa,
+                foregroundColor: Stationery.ivory,
+                minimumSize: const Size(0, 52),
+                padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 14),
+                textStyle: Stationery.caption.copyWith(letterSpacing: 1.5),
+              ),
+            ),
+            const SizedBox(height: 36),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

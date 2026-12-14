@@ -4,7 +4,7 @@ abstract final class Stationery {
   static const cover = 'cover.webp';
   static const palace = 'palace.webp';
   static const letter = 'letter.webp';
-  static const tray = 'tray.webp';
+  static const garden = 'garden.webp';
 
   static const cocoa = Color(0xff3c2922);
   static const ivory = Color(0xfffff2df);
