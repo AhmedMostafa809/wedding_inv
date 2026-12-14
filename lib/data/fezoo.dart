@@ -30,6 +30,7 @@ abstract final class Wedding {
     invitation: Invitation(
       groom: groom,
       bride: bride,
+      verse: '﴿ وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً وَرَحْمَةً ﴾',
       message: 'We would love to look up on our wedding day and see you there. '
           'Please join us as we celebrate the start of our life together.',
       eventDate: date(time),

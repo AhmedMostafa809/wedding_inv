@@ -105,6 +105,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(offset.pixels, greaterThan(before));
       expect(find.bySemanticsLabel(Wedding.controller.dateLabel), findsOneWidget);
+      final verse = find.textContaining('وَمِنْ آيَاتِهِ');
+      expect(
+        tester.widget<Text>(verse).data!.replaceAll('\u00a0', ' '),
+        Wedding.controller.invitation.verse,
+      );
+      expect(tester.widget<Text>(verse).textDirection, TextDirection.rtl);
       expect(find.textContaining(Wedding.hall), findsOneWidget);
       final rsvp = find.text('RSVP');
       expect(find.text('2:00 PM · Cairo'), findsOneWidget);

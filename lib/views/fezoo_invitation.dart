@@ -87,7 +87,29 @@ class _FezooInvitationState extends State<FezooInvitation> {
                             ScrollReveal(
                               key: _letter,
                               scrollController: _scroll,
-                              child: _Letter(width: width),
+                              child: Column(
+                                children: [
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(26, 8, 26, 32),
+                                    child: Text(
+                                      Wedding.controller.invitation.verse!.replaceAll(
+                                        'مَّوَدَّةً وَرَحْمَةً ﴾',
+                                        'مَّوَدَّةً\u00a0وَرَحْمَةً\u00a0﴾',
+                                      ),
+                                      semanticsLabel: Wedding.controller.invitation.verse,
+                                      textDirection: TextDirection.rtl,
+                                      textAlign: TextAlign.center,
+                                      locale: const Locale('ar'),
+                                      style: Stationery.arabic.copyWith(
+                                        color: Stationery.ivory,
+                                        fontSize: (width * .06).clamp(21.0, 26.0),
+                                        height: 1.9,
+                                      ),
+                                    ),
+                                  ),
+                                  _Letter(width: width),
+                                ],
+                              ),
                             ),
                             Padding(
                               padding: const EdgeInsets.fromLTRB(24, 36, 24, 40),
